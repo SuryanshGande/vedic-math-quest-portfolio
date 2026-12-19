@@ -1,0 +1,30 @@
+<!doctype html><html lang='en'><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Admin · Vedic Math Quest</title><style>*{box-sizing:border-box}body{margin:0;background:#eef7ff;color:#102a43;font:1rem/1.5 system-ui}main{width:min(1040px,100%);margin:auto;padding:20px}h1,h2,p{margin:0 0 12px}.card{background:#fff;border:2px solid #cfdfef;border-radius:20px;padding:20px;margin-bottom:20px}button,input,textarea{font:inherit;border-radius:10px;padding:8px 12px;min-height:42px}input,textarea{border:2px solid #556784;width:100%}button{border:0;background:#154ec3;color:#fff;font-weight:700;cursor:pointer}button.s{background:#eaf2ff;color:#173d83;min-height:34px;padding:4px 10px;margin:2px}button.d{background:#fde2e2;color:#9b1c1c}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #9c4100;outline-offset:2px}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px;border-bottom:1px solid #dbe6f2;font-size:.92rem;vertical-align:top}.tw{overflow-x:auto}.warn{color:#9c4100;font-weight:700}.ok{color:#17784f;font-weight:700}label{display:block;font-weight:700;margin:10px 0 4px}[hidden]{display:none}</style>
+<main><h1>🦉 Student access</h1>
+<section id='gate' class='card'><label for='ap'>Admin password</label><input id='ap' type='password' autocomplete='current-password'><p></p><button id='go'>Log in</button> <span id='ge' class='warn' role='alert'></span></section>
+<div id='panel' hidden>
+<section class='card'><h2>Add students</h2><p>One student per line. Type a name, or <b>Name, password</b>. Missing passwords are generated for you.</p><textarea id='names' rows='5' placeholder='Aarav Sharma&#10;Diya Reddy, mypass123'></textarea><label for='exp'>Access ends on (optional)</label><input id='exp' type='date'><p></p><button id='add'>Create accounts</button></section>
+<section id='fresh' class='card' hidden><h2>New logins: save these now</h2><p>Passwords are stored scrambled, so this is the only time you can see them.</p><div class='tw'><table id='ft'></table></div><p></p><button id='cp'>Copy as messages</button> <button id='csv'>Download CSV</button></section>
+<section class='card'><h2>Students</h2><p>Each login works on one device at a time. A new login signs the old device out. A high "device switches" count means a login is probably being shared: pause it.</p><div class='tw'><table id='st'></table></div></section></div></main>
+<script>
+const $=id=>document.getElementById(id),E=(t,x)=>{const n=document.createElement(t);n.textContent=x??'';return n};let last=[];
+const api=async(u,m='GET',b)=>{const r=await fetch(u,{method:m,headers:{'Content-Type':'application/json'},body:b&&JSON.stringify(b)});if(r.status===401&&u!=='/api/admin/login'){$('panel').hidden=true;$('gate').hidden=false;throw 0}return r.json()};
+const A=u=>'/api/admin/students/'+encodeURIComponent(u);
+async function enter(){$('gate').hidden=true;$('panel').hidden=false;load()}
+$('go').onclick=async()=>{const d=await api('/api/admin/login','POST',{password:$('ap').value});if(d.error){$('ge').textContent=d.error;return}$('ap').value='';enter()};
+$('ap').onkeydown=e=>{if(e.key==='Enter')$('go').click()};
+async function load(){const list=await api('/api/admin/students'),t=$('st');t.replaceChildren();const h=E('tr');['Name','Username','Status','Access ends','Last login','Logins','Device switches','Stars',''].forEach(x=>h.append(E('th',x)));t.append(h);
+ if(!list.length){const r=E('tr'),c=E('td','No students yet. Add some above.');c.colSpan=9;r.append(c);t.append(r)}
+ for(const s of list){const r=E('tr');r.append(E('td',s.name),E('td',s.username));const st=E('td',s.active?'Active':'Paused');st.className=s.active?'ok':'warn';
+  r.append(st,E('td',s.expires||'No end date'),E('td',s.last?new Date(s.last).toLocaleString():'Never'),E('td',s.logins),E('td',s.kicks+(s.kicks>3?' (check)':'')),E('td',s.stars+'/24'));
+  const a=E('td'),b=(x,c,f)=>{const n=E('button',x);n.className='s '+c;n.onclick=f;a.append(n)};
+  b(s.active?'Pause':'Resume','',async()=>{await api(A(s.username),'PATCH',{active:!s.active});load()});
+  b('New password','',async()=>{const d=await api(A(s.username),'PATCH',{reset:1});show([{name:s.name,username:s.username,password:d.password}])});
+  b('Set end date','',async()=>{const v=prompt('Access ends on (YYYY-MM-DD). Leave blank for no end date:',s.expires||'');if(v!==null&&/^(\d{4}-\d\d-\d\d)?$/.test(v.trim())){await api(A(s.username),'PATCH',{expires:v.trim()});load()}});
+  b('Delete','d',async()=>{if(confirm('Delete '+s.name+'? Their stars will be lost.')){await api(A(s.username),'DELETE');load()}});
+  r.append(a);t.append(r)}}
+function show(rows){last=rows;const t=$('ft');t.replaceChildren();const h=E('tr');['Name','Username','Password'].forEach(x=>h.append(E('th',x)));t.append(h);rows.forEach(x=>{const r=E('tr');r.append(E('td',x.name),E('td',x.username),E('td',x.password));t.append(r)});$('fresh').hidden=false;$('fresh').scrollIntoView()}
+$('add').onclick=async()=>{const students=$('names').value.split('\n').map(l=>{const [n,...p]=l.split(',');return{name:n.trim(),password:p.join(',').trim()}}).filter(x=>x.name);if(!students.length)return;show(await api('/api/admin/students','POST',{students,expires:$('exp').value}));$('names').value='';load()};
+$('cp').onclick=()=>navigator.clipboard.writeText(last.map(x=>`Hi! Here is ${x.name}'s Vedic Math Quest login.\nWebsite: ${location.origin}\nUsername: ${x.username}\nPassword: ${x.password}\nThis login works on one device at a time. Please do not share it.`).join('\n\n'));
+$('csv').onclick=()=>{const q=v=>'"'+String(v).replace(/"/g,'""')+'"',a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['name,username,password\n'+last.map(x=>[x.name,x.username,x.password].map(q).join(',')).join('\n')],{type:'text/csv'}));a.download='student-logins.csv';a.click()};
+api('/api/admin/students').then(enter).catch(()=>{});
+</script></html>

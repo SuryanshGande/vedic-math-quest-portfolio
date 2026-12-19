@@ -2,7 +2,7 @@
 
 A kids' mental-maths learning app with a **secure student login system and an admin dashboard**, built from scratch with plain Node.js (no frameworks, no npm dependencies).
 
-**Live demo:** _add your link here_  (demo login: _add username / password here_)
+**Live demo:** https://vedic-math-quest-1.onrender.com/  (demo login: demo383 / password: zkxgpme6)
 
 > This public repo contains the full login and admin system plus **3 sample missions**. The complete 24-mission curriculum is kept in a private repo because it is the paid content.
 
